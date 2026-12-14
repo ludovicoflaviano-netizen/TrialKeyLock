@@ -1,0 +1,20 @@
+# Sound played when a non-owner tries to open a locked chest.
+denied-sound: BLOCK_CHEST_LOCKED
+denied-volume: 1.0
+denied-pitch: 0.8
+
+# Sneak + two right-clicks must happen within this window.
+double-click-window-ms: 450
+
+# If true, locked chests cannot be moved by pistons or destroyed by explosions.
+protect-from-world-events: true
+
+messages:
+  locked: "&aChest secured. This Trial Key is now bound to that chest."
+  already-locked: "&cThat chest is already locked."
+  key-used: "&cThis key is already bound to another chest."
+  needs-key: "&cHold a Trial Key enchanted with Locking, then sneak and double-right-click a chest."
+  owner-only: "&cOnly the owner can open this chest."
+  key-given: "&aYou received a Locking Trial Key."
+  unlocked: "&eChest lock removed."
+  no-permission: "&cYou do not have permission."

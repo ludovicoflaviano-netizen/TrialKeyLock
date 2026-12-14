@@ -1,0 +1,17 @@
+name: TrialKeyLock
+version: ${version}
+main: net.voids.trialkeylock.TrialKeyLock
+api-version: '1.21.11'
+author: Void
+description: Bind enchanted Trial Keys to chests and protect them from unauthorized access.
+commands:
+  trialkeylock:
+    description: TrialKeyLock administration and key commands.
+    aliases: [tkl]
+    usage: /tkl <key|reload>
+    permission: trialkeylock.use
+permissions:
+  trialkeylock.use:
+    default: true
+  trialkeylock.admin:
+    default: op
