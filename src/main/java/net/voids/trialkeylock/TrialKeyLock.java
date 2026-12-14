@@ -5,7 +5,10 @@ import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.Sound;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.enchantments.EnchantmentOffer;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Chest;
@@ -22,6 +25,8 @@ import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.enchantment.PrepareItemEnchantEvent;
+import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.InventoryHolder;
@@ -48,7 +53,7 @@ public final class TrialKeyLock extends JavaPlugin implements Listener {
         loadLocks();
         Bukkit.getPluginManager().registerEvents(this, this);
         Objects.requireNonNull(getCommand("trialkeylock")).setExecutor(this);
-        getLogger().info("TrialKeyLock enabled. Install the included datapack for the Locking enchantment.");
+        getLogger().info("TrialKeyLock enabled. Install the included datapack and reload it to register Locking.");
     }
 
     @Override
@@ -82,6 +87,47 @@ public final class TrialKeyLock extends JavaPlugin implements Listener {
         }
         try { lockFile.save(new java.io.File(getDataFolder(), "locks.yml")); }
         catch (java.io.IOException ex) { getLogger().severe("Could not save locks.yml: " + ex.getMessage()); }
+    }
+
+    // Vanilla Trial Keys do not carry the enchantable component. Add it as soon as
+    // ANY Trial Key is placed in an enchanting table, then show Locking I directly.
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPrepareTrialKeyEnchant(PrepareItemEnchantEvent event) {
+        ItemStack item = event.getItem();
+        if (item.getType() != Material.TRIAL_KEY) return;
+
+        ItemMeta meta = item.getItemMeta();
+        if (!meta.hasEnchantable()) {
+            meta.setEnchantable(15);
+            item.setItemMeta(meta);
+        }
+
+        Enchantment locking = Registry.ENCHANTMENT.get(lockingEnchantment);
+        if (locking == null || item.getItemMeta().hasEnchant(locking)) {
+            event.getView().setOffers(new EnchantmentOffer[] { null, null, null });
+            return;
+        }
+
+        // The same single-level enchant is offered at all three table slots;
+        // costs differ so the normal 1/2/3-lapis table buttons remain usable.
+        event.getView().setOffers(new EnchantmentOffer[] {
+                new EnchantmentOffer(locking, 1, 1),
+                new EnchantmentOffer(locking, 1, 2),
+                new EnchantmentOffer(locking, 1, 3)
+        });
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onTrialKeyEnchant(EnchantItemEvent event) {
+        if (event.getItem().getType() != Material.TRIAL_KEY) return;
+        Enchantment locking = Registry.ENCHANTMENT.get(lockingEnchantment);
+        if (locking == null || !event.getEnchantmentHint().getKey().equals(lockingEnchantment)) return;
+
+        event.getEnchantsToAdd().clear();
+        event.getEnchantsToAdd().put(locking, 1);
+        ItemMeta meta = event.getItem().getItemMeta();
+        meta.setEnchantable(15);
+        event.getItem().setItemMeta(meta);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -220,8 +266,8 @@ public final class TrialKeyLock extends JavaPlugin implements Listener {
     private boolean isLockingKey(ItemStack item) {
         if (item == null || item.getType() != Material.TRIAL_KEY || !item.hasItemMeta()) return false;
         ItemMeta meta = item.getItemMeta();
-        return meta.getEnchants().keySet().stream().anyMatch(enchantment ->
-                enchantment.getKey().equals(lockingEnchantment));
+        Enchantment locking = Registry.ENCHANTMENT.get(lockingEnchantment);
+        return locking != null && meta.hasEnchant(locking);
     }
 
     private boolean isChest(Material material) { return material == Material.CHEST || material == Material.TRAPPED_CHEST; }
